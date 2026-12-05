@@ -1,3 +1,22 @@
-.browser-profile*
-edge-live.err.txt
-edge-live.out.txt
+# Node / Vite
+node_modules/
+cloud-engine/dist/
+cloud-engine/.vite/
+*.local
+
+# Unreal Engine 5 generated binaries/cache
+ue5/Binaries/
+ue5/DerivedDataCache/
+ue5/Intermediate/
+ue5/Saved/
+ue5/.vs/
+ue5/.idea/
+*.sln
+*.VC.db
+
+# Blender backups & Python caches
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+.DS_Store
