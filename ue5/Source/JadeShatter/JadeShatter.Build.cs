@@ -22,7 +22,8 @@ public class JadeShatter : ModuleRules
             "UMG",
             "Slate",
             "SlateCore",
-            "CommonUI"
+            "CommonUI",
+            "CommonInput"
         });
     }
 }

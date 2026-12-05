@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
-#include "../Cultivation/CultivationComponent.h"
+#include "Cultivation/CultivationComponent.h"
 #include "BossBaseCharacter.generated.h"
 
 UENUM(BlueprintType)

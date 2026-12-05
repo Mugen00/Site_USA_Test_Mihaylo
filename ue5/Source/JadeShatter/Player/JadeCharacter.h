@@ -4,8 +4,8 @@
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
 #include "InputActionValue.h"
-#include "../Cultivation/CultivationComponent.h"
-#include "../Combat/CombatStyleComponent.h"
+#include "Cultivation/CultivationComponent.h"
+#include "Combat/CombatStyleComponent.h"
 #include "JadeCharacter.generated.h"
 
 class USpringArmComponent;
@@ -14,6 +14,7 @@ class UAbilitySystemComponent;
 class UInputMappingContext;
 class UInputAction;
 class UAnimMontage;
+class UAnimSequence;
 class ABossBaseCharacter;
 
 UCLASS()
@@ -29,103 +30,130 @@ public:
     virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-    USpringArmComponent* CameraBoom;
+    TObjectPtr<USpringArmComponent> CameraBoom;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
-    UCameraComponent* FollowCamera;
+    TObjectPtr<UCameraComponent> FollowCamera;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gameplay")
-    UAbilitySystemComponent* AbilitySystemComponent;
+    TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gameplay|Cultivation")
-    UCultivationComponent* CultivationComp;
+    TObjectPtr<UCultivationComponent> CultivationComp;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gameplay|Combat")
-    UCombatStyleComponent* CombatStyleComp;
+    TObjectPtr<UCombatStyleComponent> CombatStyleComp;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputMappingContext* DefaultMappingContext;
+    TObjectPtr<UInputMappingContext> DefaultMappingContext;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* MoveAction;
+    TObjectPtr<UInputAction> MoveAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* LookAction;
+    TObjectPtr<UInputAction> LookAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* JumpAction;
+    TObjectPtr<UInputAction> JumpAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* GhoststepAction;
+    TObjectPtr<UInputAction> GhoststepAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* LightAttackAction;
+    TObjectPtr<UInputAction> LightAttackAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* HeavyAttackAction;
+    TObjectPtr<UInputAction> HeavyAttackAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* ParryAction;
+    TObjectPtr<UInputAction> ParryAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* SwitchWeaponAction;
+    TObjectPtr<UInputAction> SwitchWeaponAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* CycleElementAction;
+    TObjectPtr<UInputAction> CycleElementAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* DomainAwakeningAction;
+    TObjectPtr<UInputAction> DomainAwakeningAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
-    UInputAction* LockOnAction;
+    TObjectPtr<UInputAction> LockOnAction;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> UnarmedComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> UnarmedComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> KatanaComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> KatanaComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> TonfaComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> TonfaComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> SaiComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> SaiComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> GuandaoComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> GuandaoComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    TArray<UAnimMontage*> LightComboMontages;
+    TArray<TObjectPtr<UAnimMontage>> LightComboMontages;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    UAnimMontage* HeavyLauncherMontage;
+    TObjectPtr<UAnimMontage> HeavyLauncherMontage;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    UAnimMontage* GhoststepMontage;
+    TObjectPtr<UAnimMontage> GhoststepMontage;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Montages")
-    UAnimMontage* ParryMontage;
+    TObjectPtr<UAnimMontage> ParryMontage;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TObjectPtr<UAnimSequence> IdleAnim;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TObjectPtr<UAnimSequence> RunAnim;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TObjectPtr<UAnimSequence> GhoststepAnim;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TObjectPtr<UAnimSequence> ParryAnim;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TArray<TObjectPtr<UAnimSequence>> UnarmedComboAnims;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TArray<TObjectPtr<UAnimSequence>> KatanaComboAnims;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TArray<TObjectPtr<UAnimSequence>> TonfaComboAnims;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TArray<TObjectPtr<UAnimSequence>> SaiComboAnims;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Sequences")
+    TArray<TObjectPtr<UAnimSequence>> GuandaoComboAnims;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponKatanaMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponKatanaMesh;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponTonfaRMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponTonfaRMesh;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponTonfaLMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponTonfaLMesh;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponSaiRMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponSaiRMesh;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponSaiLMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponSaiLMesh;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|Weapons")
-    UStaticMeshComponent* WeaponGuandaoMesh;
+    TObjectPtr<UStaticMeshComponent> WeaponGuandaoMesh;
 
     UPROPERTY(BlueprintReadOnly, Category = "Combat|LockOn")
-    AActor* LockedTarget = nullptr;
+    TObjectPtr<AActor> LockedTarget = nullptr;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|LockOn")
     float LockOnRange = 2200.0f;
@@ -160,8 +188,13 @@ protected:
 private:
     int32 ComboStepIndex = 0;
     float ComboResetTimer = 0.0f;
+    float ActionAnimLockTimer = 0.0f;
+    bool bIsPlayingIdleFallback = false;
+    bool bIsPlayingRunFallback = false;
     bool bParryWindowActive = false;
     bool bGhoststepIFrameActive = false;
 
+    void LoadDefaultAnimSequences();
+    void PlaySequenceFallback(UAnimSequence* Seq, float Rate = 1.0f);
     void ExecuteMeleeTrace(float BaseDmg, float StaggerDmg, float Range, bool bLauncher);
 };

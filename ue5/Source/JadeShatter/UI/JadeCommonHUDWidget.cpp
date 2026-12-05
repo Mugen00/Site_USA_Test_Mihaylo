@@ -3,6 +3,8 @@
 #include "Components/TextBlock.h"
 #include "Components/Border.h"
 #include "CommonInputSubsystem.h"
+#include "CommonInputTypeEnum.h"
+#include "Engine/LocalPlayer.h"
 
 void UJadeCommonHUDWidget::NativeConstruct()
 {
@@ -27,6 +29,8 @@ void UJadeCommonHUDWidget::UpdateVitals(float HealthNormalized, float QiNormaliz
 
 void UJadeCommonHUDWidget::UpdateStyleAndWeapon(EStyleRank Rank, float StyleMeter, ESpiritWeaponType ActiveWeapon)
 {
+    (void)StyleMeter;
+
     if (StyleRankText)
     {
         static const TCHAR* RankNames[] = { TEXT("D"), TEXT("C"), TEXT("B"), TEXT("A"), TEXT("S"), TEXT("SS"), TEXT("SSS") };

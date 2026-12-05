@@ -1,4 +1,5 @@
 #include "BossArchetypeController.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 
 ABossArchetypeController::ABossArchetypeController()

@@ -98,9 +98,16 @@ def add_weapon_sockets(skeleton):
     unreal.EditorAssetLibrary.save_loaded_asset(skeleton)
 
 
+def spawn_actor(actor_class, loc):
+    actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if actor_sub:
+        return actor_sub.spawn_actor_from_class(actor_class, loc)
+    return unreal.EditorLevelLibrary.spawn_actor_from_class(actor_class, loc)
+
+
 def spawn_box(label: str, loc, scale, mat_color=None):
     cube = unreal.load_object(None, "/Engine/BasicShapes/Cube.Cube")
-    actor = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*loc))
+    actor = spawn_actor(unreal.StaticMeshActor, unreal.Vector(*loc))
     actor.set_actor_label(label)
     actor.set_actor_scale3d(unreal.Vector(*scale))
     actor.static_mesh_component.set_static_mesh(cube)
@@ -114,7 +121,7 @@ def build_rain_courtyard_level():
     # Obsidian Rain-Slick Courtyard Floor & Raised Imperial Bagua Duel Platform
     spawn_box("Courtyard_ObsidianFloor", (0, 0, -50), (60, 60, 1.0))
     cyl = unreal.load_object(None, "/Engine/BasicShapes/Cylinder.Cylinder")
-    arena_ring = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 2))
+    arena_ring = spawn_actor(unreal.StaticMeshActor, unreal.Vector(0, 0, 2))
     arena_ring.set_actor_label("Courtyard_BaguaPlatform")
     arena_ring.set_actor_scale3d(unreal.Vector(22.0, 22.0, 0.08))
     arena_ring.static_mesh_component.set_static_mesh(cyl)
@@ -128,43 +135,43 @@ def build_rain_courtyard_level():
     for i in range(10):
         a = (i / 10.0) * math.pi * 2.0
         px, py = math.cos(a) * 1850.0, math.sin(a) * 1850.0
-        pillar = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(px, py, 460))
+        pillar = spawn_actor(unreal.StaticMeshActor, unreal.Vector(px, py, 460))
         pillar.set_actor_label(f"Courtyard_Pillar_{i}")
         pillar.set_actor_scale3d(unreal.Vector(1.5, 1.5, 9.2))
         pillar.static_mesh_component.set_static_mesh(cyl)
 
         if i % 2 == 0:
-            lantern = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(px * 0.86, py * 0.86, 520))
+            lantern = spawn_actor(unreal.StaticMeshActor, unreal.Vector(px * 0.86, py * 0.86, 520))
             lantern.set_actor_label(f"Lantern_Mesh_{i}")
             lantern.set_actor_scale3d(unreal.Vector(0.55, 0.55, 0.85))
             lantern.static_mesh_component.set_static_mesh(cyl)
 
-            pl = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PointLight, unreal.Vector(px * 0.86, py * 0.86, 480))
+            pl = spawn_actor(unreal.PointLight, unreal.Vector(px * 0.86, py * 0.86, 480))
             pl.set_actor_label(f"Lantern_WarmLight_{i}")
             pl.point_light_component.set_light_color(unreal.LinearColor(1.0, 0.64, 0.22, 1.0))
             pl.point_light_component.set_intensity(16000.0)
             pl.point_light_component.set_attenuation_radius(1750.0)
 
     # Jade Spirit Altar Accent Light
-    jade_altar_light = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PointLight, unreal.Vector(0, -2250, 320))
+    jade_altar_light = spawn_actor(unreal.PointLight, unreal.Vector(0, -2250, 320))
     jade_altar_light.set_actor_label("Sanctuary_JadeBeacon")
     jade_altar_light.point_light_component.set_light_color(unreal.LinearColor(0.08, 0.92, 0.62, 1.0))
     jade_altar_light.point_light_component.set_intensity(18000.0)
     jade_altar_light.point_light_component.set_attenuation_radius(2200.0)
 
     # Phantom Blade Zero Moonlight + Wuxia Noir Atmospheric Height Fog + SkyAtmosphere
-    moon = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 900))
+    moon = spawn_actor(unreal.DirectionalLight, unreal.Vector(0, 0, 900))
     moon.set_actor_label("Wuxia_Moonlight")
     moon.set_actor_rotation(unreal.Rotator(-38, -42, 0), False)
     moon.directional_light_component.set_light_color(unreal.LinearColor(0.62, 0.78, 1.0, 1.0))
     moon.directional_light_component.set_intensity(2.4)
 
-    fog = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 120))
+    fog = spawn_actor(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 120))
     fog.set_actor_label("Courtyard_NoirFog")
     fog.component.set_fog_density(0.032)
     fog.component.set_fog_inscattering_color(unreal.LinearColor(0.025, 0.045, 0.085, 1.0))
 
-    unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(0, 750, 110))
+    spawn_actor(unreal.PlayerStart, unreal.Vector(0, 750, 110))
     level_sys.save_current_level()
 
 
@@ -219,7 +226,8 @@ def bind_game_mode_to_level(pawn_bp_class):
         cdo = unreal.get_default_object(gm_class)
         cdo.set_editor_property("default_pawn_class", pawn_bp_class)
         unreal.EditorAssetLibrary.save_asset(gm_asset_path)
-        world = unreal.EditorLevelLibrary.get_editor_world()
+        ed_sub = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+        world = ed_sub.get_editor_world() if ed_sub else unreal.EditorLevelLibrary.get_editor_world()
         if world:
             ws = world.get_world_settings()
             ws.set_editor_property("default_game_mode", gm_class)
@@ -227,6 +235,11 @@ def bind_game_mode_to_level(pawn_bp_class):
 
 
 def run():
+    try:
+        unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX False")
+        unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX.ToLevel False")
+    except Exception:
+        pass
     candidates = [
         os.path.join(CHAR_FBX_DIR, "SK_LinXuan_Tripo.fbx"),
         os.path.join(CHAR_FBX_DIR, "SK_LinXuan_Sculpted.fbx"),

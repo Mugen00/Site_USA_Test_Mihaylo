@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "CommonActivatableWidget.h"
-#include "../Combat/CombatStyleComponent.h"
+#include "Combat/CombatStyleComponent.h"
 #include "JadeCommonHUDWidget.generated.h"
 
 class UProgressBar;
@@ -35,23 +35,23 @@ public:
 
 protected:
     UPROPERTY(meta = (BindWidgetOptional))
-    USafeZone* RootSafeZone = nullptr;
+    TObjectPtr<USafeZone> RootSafeZone = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UProgressBar* HealthBar = nullptr;
+    TObjectPtr<UProgressBar> HealthBar = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UProgressBar* QiBar = nullptr;
+    TObjectPtr<UProgressBar> QiBar = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UProgressBar* ShaChiBar = nullptr;
+    TObjectPtr<UProgressBar> ShaChiBar = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UTextBlock* StyleRankText = nullptr;
+    TObjectPtr<UTextBlock> StyleRankText = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UTextBlock* ActiveWeaponText = nullptr;
+    TObjectPtr<UTextBlock> ActiveWeaponText = nullptr;
 
     UPROPERTY(meta = (BindWidgetOptional))
-    UBorder* InkCalligraphyFrame = nullptr;
+    TObjectPtr<UBorder> InkCalligraphyFrame = nullptr;
 };

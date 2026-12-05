@@ -1,6 +1,7 @@
 #include "JadeGameplayAbility.h"
-#include "../Cultivation/CultivationComponent.h"
-#include "../Combat/CombatStyleComponent.h"
+#include "Cultivation/CultivationComponent.h"
+#include "Combat/CombatStyleComponent.h"
+#include "GameFramework/Actor.h"
 
 UJadeGameplayAbility::UJadeGameplayAbility()
 {

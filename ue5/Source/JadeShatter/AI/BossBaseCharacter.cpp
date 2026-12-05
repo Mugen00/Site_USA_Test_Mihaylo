@@ -1,4 +1,5 @@
 #include "BossBaseCharacter.h"
+#include "Engine/World.h"
 #include "TimerManager.h"
 
 ABossBaseCharacter::ABossBaseCharacter()
@@ -80,11 +81,12 @@ void ABossBaseCharacter::TriggerPhaseTwoDomain()
     if (UWorld* World = GetWorld())
     {
         FTimerHandle Handle;
-        World->GetTimerManager().SetTimer(Handle, [this]()
+        TWeakObjectPtr<ABossBaseCharacter> WeakThis(this);
+        World->GetTimerManager().SetTimer(Handle, [WeakThis]()
         {
-            if (CurrentHealth > 0.0f)
+            if (WeakThis.IsValid() && WeakThis->CurrentHealth > 0.0f)
             {
-                CombatState = EBossCombatState::Idle;
+                WeakThis->CombatState = EBossCombatState::Idle;
             }
         }, 1.2f, false);
     }

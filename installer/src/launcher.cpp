@@ -9,6 +9,8 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <shellapi.h>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -101,25 +103,127 @@ std::wstring ReadRegString(HKEY root, const wchar_t* subkey, const wchar_t* valN
     return out;
 }
 
+bool IsValidUERoot(const std::wstring& dir) {
+    return !dir.empty() && FileExistsW(dir + L"\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe");
+}
+
+std::wstring UnescapeJsonPath(const std::string& raw) {
+    std::string clean;
+    clean.reserve(raw.size());
+    for (size_t i = 0; i < raw.size(); ++i) {
+        if (raw[i] == '\\' && i + 1 < raw.size() && (raw[i + 1] == '\\' || raw[i + 1] == '/')) {
+            clean.push_back(raw[i + 1]);
+            ++i;
+        } else {
+            clean.push_back(raw[i]);
+        }
+    }
+    return Utf8ToWide(clean);
+}
+
+std::wstring DetectFromLauncherManifest(const wchar_t* targetTag) {
+    std::ifstream f("C:\\ProgramData\\Epic\\UnrealEngineLauncher\\LauncherInstalled.dat", std::ios::binary);
+    if (!f.is_open()) return L"";
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    std::string data = ss.str();
+
+    std::string narrowTag;
+    for (const wchar_t* p = targetTag; *p; ++p) narrowTag.push_back(static_cast<char>(*p));
+
+    size_t pos = 0;
+    while ((pos = data.find("\"InstallLocation\"", pos)) != std::string::npos) {
+        size_t braceStart = data.rfind('{', pos);
+        size_t braceEnd = data.find('}', pos);
+        if (braceStart == std::string::npos || braceEnd == std::string::npos) break;
+        std::string obj = data.substr(braceStart, braceEnd - braceStart + 1);
+        if (obj.find(narrowTag) != std::string::npos) {
+            size_t locKey = obj.find("\"InstallLocation\"");
+            size_t colon = obj.find(':', locKey);
+            size_t q1 = (colon != std::string::npos) ? obj.find('"', colon + 1) : std::string::npos;
+            size_t q2 = (q1 != std::string::npos) ? obj.find('"', q1 + 1) : std::string::npos;
+            if (q1 != std::string::npos && q2 != std::string::npos) {
+                std::wstring cand = UnescapeJsonPath(obj.substr(q1 + 1, q2 - q1 - 1));
+                if (IsValidUERoot(cand)) return cand;
+            }
+        }
+        pos = braceEnd + 1;
+    }
+    return L"";
+}
+
+std::wstring DetectFromHKCUBuilds(const wchar_t* preferredHint) {
+    const wchar_t* buildKeys[] = {
+        L"SOFTWARE\\Epic Games\\Unreal Engine\\Builds",
+        L"SOFTWARE\\EpicGames\\Unreal Engine\\Builds",
+    };
+    for (const wchar_t* sub : buildKeys) {
+        HKEY hKey = nullptr;
+        if (RegOpenKeyExW(HKEY_CURRENT_USER, sub, 0, KEY_READ, &hKey) != ERROR_SUCCESS) continue;
+        std::wstring fallback;
+        wchar_t valName[256]{};
+        wchar_t dataBuf[MAX_PATH * 2]{};
+        for (DWORD idx = 0;; ++idx) {
+            DWORD nameLen = 256, dataBytes = sizeof(dataBuf), type = 0;
+            LONG rc = RegEnumValueW(hKey, idx, valName, &nameLen, nullptr, &type, reinterpret_cast<LPBYTE>(dataBuf), &dataBytes);
+            if (rc != ERROR_SUCCESS) break;
+            if (type == REG_SZ || type == REG_EXPAND_SZ) {
+                std::wstring dir(dataBuf);
+                if (IsValidUERoot(dir)) {
+                    if (dir.find(preferredHint) != std::wstring::npos) {
+                        RegCloseKey(hKey);
+                        return dir;
+                    }
+                    if (fallback.empty()) fallback = dir;
+                }
+            }
+        }
+        RegCloseKey(hKey);
+        if (!fallback.empty()) return fallback;
+    }
+    return L"";
+}
+
 std::wstring DetectUnrealEngine() {
     const wchar_t* keys[] = {
+        L"SOFTWARE\\EpicGames\\Unreal Engine\\5.8",
+        L"SOFTWARE\\EpicGames\\Unreal Engine\\5.8.4",
+        L"SOFTWARE\\EpicGames\\Unreal Engine\\5.7",
+        L"SOFTWARE\\EpicGames\\Unreal Engine\\5.6",
         L"SOFTWARE\\EpicGames\\Unreal Engine\\5.5",
         L"SOFTWARE\\EpicGames\\Unreal Engine\\5.4",
-        L"SOFTWARE\\EpicGames\\Unreal Engine\\5.3",
     };
     for (const wchar_t* k : keys) {
         std::wstring d = ReadRegString(HKEY_LOCAL_MACHINE, k, L"InstalledDirectory");
-        if (!d.empty() && FileExistsW(d + L"\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe")) return d;
+        if (IsValidUERoot(d)) return d;
     }
-    const wchar_t* drives[] = { L"C:\\Program Files\\Epic Games", L"D:\\Program Files\\Epic Games", L"D:\\Epic Games", L"E:\\Epic Games", L"C:\\UnrealEngine" };
-    const wchar_t* vers[] = { L"UE_5.5", L"UE_5.4", L"UE_5.3" };
+
+    for (const wchar_t* tag : { L"UE_5.8", L"5.8", L"UE_5.7", L"UE_5.6", L"UE_5.5", L"UE_5.4" }) {
+        std::wstring d = DetectFromLauncherManifest(tag);
+        if (!d.empty()) return d;
+    }
+
+    std::wstring hkcu = DetectFromHKCUBuilds(L"5.8");
+    if (!hkcu.empty()) return hkcu;
+
+    const wchar_t* drives[] = {
+        L"C:\\Program Files\\Epic Games",
+        L"D:\\Program Files\\Epic Games",
+        L"E:\\Program Files\\Epic Games",
+        L"F:\\Program Files\\Epic Games",
+        L"D:\\Epic Games",
+        L"E:\\Epic Games",
+        L"C:\\UnrealEngine",
+        L"D:\\UnrealEngine",
+    };
+    const wchar_t* vers[] = { L"UE_5.8", L"UE_5.8.4", L"UE_5.7", L"UE_5.6", L"UE_5.5", L"UE_5.4" };
     for (const wchar_t* base : drives) {
         for (const wchar_t* v : vers) {
             std::wstring cand = std::wstring(base) + L"\\" + v;
-            if (FileExistsW(cand + L"\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe")) return cand;
+            if (IsValidUERoot(cand)) return cand;
         }
     }
-    return L"C:\\Program Files\\Epic Games\\UE_5.4";
+    return L"C:\\Program Files\\Epic Games\\UE_5.8";
 }
 
 std::wstring EscapePsSingleQuotes(const std::wstring& s) {
@@ -252,7 +356,7 @@ bool StepDownloadRepo(const std::wstring& installDir) {
 bool ValidateUE(const std::wstring& ueDir) {
     if (!FileExistsW(ueDir + L"\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe")) {
         PostLog(L"[ERROR] Unreal Engine не найден в: " + ueDir);
-        PostLog(L"Укажите папку Unreal Engine 5.4 / 5.5 (где лежит папка Engine).");
+        PostLog(L"Укажите корневую папку Unreal Engine 5.8.4 (где лежит папка Engine).");
         return false;
     }
     return true;
@@ -265,10 +369,10 @@ bool StepBuildAndSetupUE(const std::wstring& installDir, const std::wstring& ueD
         PostLog(L"[ERROR] Не найден JadeShatter.uproject. Сначала скачайте ресурсы!");
         return false;
     }
-    PostLog(L"=== [2/4] Компиляция C++ модуля JadeShatterEditor (Win64 Development) ===");
+    PostLog(L"=== [2/4] Компиляция C++ модуля JadeShatterEditor под UE 5.8.4 (Win64 Development) ===");
     std::wstring buildCmd = L"\"" + ueDir + L"\\Engine\\Build\\BatchFiles\\Build.bat\" JadeShatterEditor Win64 Development -Project=\"" + uproject + L"\" -WaitMutex -NoHotReload";
     if (RunCmdStream(buildCmd, installDir + L"\\ue5") != 0) {
-        PostLog(L"[ERROR] Сборка C++ завершилась с ошибкой (проверьте наличие Visual Studio 2022 + Desktop C++ / Win10-11 SDK).");
+        PostLog(L"[ERROR] Сборка C++ завершилась с ошибкой (для UE 5.8.4 нужен Visual Studio 2022 17.14+ или VS 2026 MSVC v145 + Desktop C++ и Windows SDK).");
         return false;
     }
 
@@ -370,12 +474,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return c;
         };
 
-        makeCtrl(L"STATIC", L"Нефритовый Раскол (Jade Shatter) — Установщик и Лаунчер UE5", 0, 16, 12, 630, 24, 0, true);
+        makeCtrl(L"STATIC", L"Нефритовый Раскол (Jade Shatter) — Установщик и Лаунчер UE 5.8.4", 0, 16, 12, 630, 24, 0, true);
         makeCtrl(L"STATIC", L"Папка установки:", 0, 16, 46, 130, 22, 0);
         g_editInstall = makeCtrl(L"EDIT", L"C:\\Games\\JadeShatter", WS_BORDER | ES_AUTOHSCROLL, 150, 44, 445, 24, IDC_EDIT_INSTALL);
         makeCtrl(L"BUTTON", L"...", BS_PUSHBUTTON, 602, 44, 44, 24, IDC_BTN_BROWSE_IN);
 
-        makeCtrl(L"STATIC", L"Unreal Engine 5:", 0, 16, 78, 130, 22, 0);
+        makeCtrl(L"STATIC", L"Unreal Engine 5.8:", 0, 16, 78, 130, 22, 0);
         std::wstring detectedUE = DetectUnrealEngine();
         g_editUE = makeCtrl(L"EDIT", detectedUE.c_str(), WS_BORDER | ES_AUTOHSCROLL, 150, 76, 445, 24, IDC_EDIT_UE);
         makeCtrl(L"BUTTON", L"...", BS_PUSHBUTTON, 602, 76, 44, 24, IDC_BTN_BROWSE_UE);
@@ -387,8 +491,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_btns[4] = makeCtrl(L"BUTTON", L"Упаковать в Shipping .EXE", BS_PUSHBUTTON, 446, 154, 200, 28, IDC_BTN_PACKAGE);
 
         g_logBox = makeCtrl(L"EDIT", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, 16, 192, 630, 274, IDC_LOG_BOX);
-        AppendLogUI(L"Готово к работе. Репозиторий: https://github.com/Mugen00/Site_USA_Test_Mihaylo");
-        AppendLogUI(L"Обнаружен UE5: " + detectedUE);
+        AppendLogUI(L"Готово к работе (Целевая версия: Unreal Engine 5.8.4). GitHub: Mugen00/Site_USA_Test_Mihaylo");
+        AppendLogUI(L"Обнаружен UE 5.8: " + detectedUE);
         break;
     }
     case WM_COMMAND: {
@@ -397,7 +501,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             std::wstring p = BrowseFolder(hwnd, L"Выберите папку установки Jade Shatter");
             if (!p.empty()) SetWindowTextW(g_editInstall, p.c_str());
         } else if (id == IDC_BTN_BROWSE_UE) {
-            std::wstring p = BrowseFolder(hwnd, L"Выберите корневую папку Unreal Engine 5 (UE_5.4 / UE_5.5)");
+            std::wstring p = BrowseFolder(hwnd, L"Выберите корневую папку Unreal Engine 5.8.4 (UE_5.8)");
             if (!p.empty()) SetWindowTextW(g_editUE, p.c_str());
         } else if (id == IDC_BTN_LAUNCH) {
             StepLaunchGame(GetWindowTextWStr(g_editInstall), GetWindowTextWStr(g_editUE));
@@ -452,7 +556,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     RegisterClassW(&wc);
 
     g_hwnd = CreateWindowExW(
-        0, wc.lpszClassName, L"Jade Shatter — UE5 Installer & Launcher (.EXE)",
+        0, wc.lpszClassName, L"Jade Shatter — UE 5.8.4 Installer & Launcher (.EXE)",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT, 676, 514, nullptr, nullptr, hInst, nullptr
     );
