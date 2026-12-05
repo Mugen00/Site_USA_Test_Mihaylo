@@ -36,10 +36,13 @@ npm install
 npm run dev -- --port 5173 --host
 ```
 
-## Сборка и настройка в Unreal Engine 5
+## Windows `.exe` Лаунчер и Сборка в Unreal Engine 5
 
-1. Откройте `ue5/JadeShatter.uproject` в Unreal Engine 5.4+ и скомпилируйте C++ модуль `JadeShatter`.
-2. Запустите `Tools -> Execute Python Script` и выберите [`ue5/Scripts/setup_ue5_project.py`](ue5/Scripts/setup_ue5_project.py) — скрипт импортирует `SK_LinXuan_Tripo.fbx`, оружия, все 12 анимаций, создаст сокеты рук и соберёт уровень `L_RainCourtyard`.
+- **Готовый Windows Установщик / Лаунчер**: [`installer/JadeShatter_UE5_Launcher.exe`](installer/JadeShatter_UE5_Launcher.exe) (исходник: [`installer/src/launcher.cpp`](installer/src/launcher.cpp)). На Windows x64 приложение скачивает все ресурсы из репозитория GitHub, автоматически находит `UE_5.4` / `UE_5.5`, компилирует C++ модули, запускает автонастройку сцены `L_RainCourtyard` с моделью Tripo и 12 анимациями, а также позволяет упаковать автономный Shipping [`ue5/package_win64.bat`](ue5/package_win64.bat) или сразу запустить игру.
+
+Ручная сборка на ПК с Unreal Engine 5.4+ и Visual Studio 2022 (Desktop C++):
+1. Откройте `ue5/JadeShatter.uproject` в Unreal Engine 5.4+ или запустите `ue5\package_win64.bat "C:\Program Files\Epic Games\UE_5.4"`.
+2. Скрипт [`ue5/Scripts/setup_ue5_project.py`](ue5/Scripts/setup_ue5_project.py) импортирует `SK_LinXuan_Tripo.fbx`, оружия, все 12 анимаций, создаст сокеты рук и соберёт уровень `L_RainCourtyard` с `BP_JadeGameMode`.
 
 ## Управление
 

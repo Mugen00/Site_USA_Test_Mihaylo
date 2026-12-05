@@ -169,10 +169,14 @@ def build_rain_courtyard_level():
 
 
 def create_character_blueprint(skeletal_mesh, weapons_map):
-    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-    factory = unreal.BlueprintFactory()
-    factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/JadeShatter.JadeCharacter"))
-    bp = asset_tools.create_asset("BP_LinXuan", DEST_ASSET_PATH, unreal.Blueprint, factory)
+    bp_path = f"{DEST_ASSET_PATH}/BP_LinXuan"
+    if unreal.EditorAssetLibrary.does_asset_exist(bp_path):
+        bp = unreal.load_asset(bp_path)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        factory = unreal.BlueprintFactory()
+        factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/JadeShatter.JadeCharacter"))
+        bp = asset_tools.create_asset("BP_LinXuan", DEST_ASSET_PATH, unreal.Blueprint, factory)
     if bp and skeletal_mesh:
         sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
         handles = sub.k2_gather_subobject_data_for_blueprint(bp)
@@ -198,6 +202,28 @@ def create_character_blueprint(skeletal_mesh, weapons_map):
                 elif "WeaponGuandao" in name and weapons_map.get("SM_GuandaoSpear"):
                     obj.set_static_mesh(weapons_map["SM_GuandaoSpear"])
     unreal.EditorAssetLibrary.save_asset(f"{DEST_ASSET_PATH}/BP_LinXuan")
+    return unreal.load_object(None, f"{DEST_ASSET_PATH}/BP_LinXuan.BP_LinXuan_C")
+
+
+def bind_game_mode_to_level(pawn_bp_class):
+    if not pawn_bp_class:
+        return
+    gm_asset_path = "/Game/Blueprints/BP_JadeGameMode"
+    if not unreal.EditorAssetLibrary.does_asset_exist(gm_asset_path):
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        factory = unreal.BlueprintFactory()
+        factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/JadeShatter.JadeGameMode"))
+        asset_tools.create_asset("BP_JadeGameMode", "/Game/Blueprints", unreal.Blueprint, factory)
+    gm_class = unreal.load_object(None, f"{gm_asset_path}.BP_JadeGameMode_C")
+    if gm_class:
+        cdo = unreal.get_default_object(gm_class)
+        cdo.set_editor_property("default_pawn_class", pawn_bp_class)
+        unreal.EditorAssetLibrary.save_asset(gm_asset_path)
+        world = unreal.EditorLevelLibrary.get_editor_world()
+        if world:
+            ws = world.get_world_settings()
+            ws.set_editor_property("default_game_mode", gm_class)
+            unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 
 
 def run():
@@ -234,7 +260,8 @@ def run():
             import_animation(os.path.join(CHAR_FBX_DIR, f"{anim}.fbx"), skel, anim)
 
     build_rain_courtyard_level()
-    create_character_blueprint(sk_mesh, weapons_map)
+    pawn_cls = create_character_blueprint(sk_mesh, weapons_map)
+    bind_game_mode_to_level(pawn_cls)
     unreal.log("JadeShatter UE5 Full 5-Style Tripo Setup Completed!")
 
 
