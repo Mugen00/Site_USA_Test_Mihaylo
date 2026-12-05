@@ -35,7 +35,7 @@ exit /b 1
 echo [1/4] Found Unreal Engine: "%UE_ROOT%"
 
 echo [2/4] Compiling C++ Editor module...
-call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" JadeShatterEditor Win64 Development -Project="%UPROJECT%" -WaitMutex -NoHotReload
+call "%UE_ROOT%\Engine\Build\BatchFiles\Build.bat" JadeShatterEditor Win64 Development -Project="%UPROJECT%" -WaitMutex -NoHotReload -NoUBA -NoUbaLocal
 if errorlevel 1 exit /b 1
 
 echo [3/4] Importing SK_LinXuan_Tripo, 4 Weapons, 12 Animations ^& building L_RainCourtyard...

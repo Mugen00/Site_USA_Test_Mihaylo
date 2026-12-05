@@ -175,15 +175,62 @@ def build_rain_courtyard_level():
     level_sys.save_current_level()
 
 
-def create_character_blueprint(skeletal_mesh, weapons_map):
+def spawn_showcase_gallery(sk_mesh, anims_map, weapons_map):
+    if not sk_mesh or not anims_map:
+        return
+    showcase_defs = [
+        ("Showcase_Idle",          "Anim_Idle",                (-420, -240, 8),  -35, None,             None),
+        ("Showcase_KatanaSlash",   "Anim_Katana_Slash01",      (-180, -320, 8),  -15, "SM_Katana",      None),
+        ("Showcase_KatanaChudan",  "Anim_Katana_Guard_Chudan", (  80, -340, 8),   10, "SM_Katana",      None),
+        ("Showcase_Tonfa",         "Anim_Tonfa_Flurry",        ( 340, -280, 8),   35, "SM_Tonfa",       "SM_Tonfa"),
+        ("Showcase_TwinSai",       "Anim_Sai_Combo",           ( 460,  -40, 8),   75, "SM_Sai",         "SM_Sai"),
+        ("Showcase_Guandao",       "Anim_Guandao_Sweep",       ( 300,  260, 8),  130, "SM_GuandaoSpear", None),
+        ("Showcase_Unarmed",       "Anim_Unarmed_Combo",       (-300,  240, 8), -130, None,             None),
+        ("Showcase_Parry",         "Anim_Parry",               (-480,   10, 8),  -80, "SM_Katana",      None),
+        ("Showcase_Run",           "Anim_Run",                 (   0, -560, 8),    0, None,             None),
+        ("Showcase_Ghoststep",     "Anim_Ghoststep",           (   0,  520, 8),  180, "SM_Katana",      None),
+    ]
+    for label, anim_key, loc, yaw, w_right, w_left in showcase_defs:
+        anim_seq = anims_map.get(anim_key)
+        if not anim_seq:
+            continue
+        act = spawn_actor(unreal.SkeletalMeshActor, unreal.Vector(*loc))
+        act.set_actor_label(label)
+        act.set_actor_rotation(unreal.Rotator(0, yaw, 0), False)
+        comp = act.skeletal_mesh_component
+        comp.set_skeletal_mesh_asset(sk_mesh)
+        comp.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        try:
+            comp.set_animation(anim_seq)
+        except Exception:
+            pass
+        for sock, wkey in [("hand_r_socket", w_right), ("hand_l_socket", w_left)]:
+            w_mesh = weapons_map.get(wkey) if wkey else None
+            if w_mesh:
+                w_act = spawn_actor(unreal.StaticMeshActor, unreal.Vector(*loc))
+                w_act.set_actor_label(f"{label}_{sock}")
+                w_act.static_mesh_component.set_static_mesh(w_mesh)
+                w_act.attach_to_component(
+                    comp,
+                    unreal.Name(sock),
+                    unreal.AttachmentRule.SNAP_TO_TARGET,
+                    unreal.AttachmentRule.SNAP_TO_TARGET,
+                    unreal.AttachmentRule.KEEP_RELATIVE,
+                    False,
+                )
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+
+
+def create_character_blueprint(skeletal_mesh, weapons_map, anims_map):
+    cpp_char_cls = unreal.load_class(None, "/Script/JadeShatter.JadeCharacter")
+    parent_cls = cpp_char_cls if cpp_char_cls else unreal.Character
     bp_path = f"{DEST_ASSET_PATH}/BP_LinXuan"
     if unreal.EditorAssetLibrary.does_asset_exist(bp_path):
-        bp = unreal.load_asset(bp_path)
-    else:
-        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-        factory = unreal.BlueprintFactory()
-        factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/JadeShatter.JadeCharacter"))
-        bp = asset_tools.create_asset("BP_LinXuan", DEST_ASSET_PATH, unreal.Blueprint, factory)
+        unreal.EditorAssetLibrary.delete_asset(bp_path)
+    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+    factory = unreal.BlueprintFactory()
+    factory.set_editor_property("parent_class", parent_cls)
+    bp = asset_tools.create_asset("BP_LinXuan", DEST_ASSET_PATH, unreal.Blueprint, factory)
     if bp and skeletal_mesh:
         sub = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
         handles = sub.k2_gather_subobject_data_for_blueprint(bp)
@@ -194,6 +241,13 @@ def create_character_blueprint(skeletal_mesh, weapons_map):
                 obj.set_skeletal_mesh_asset(skeletal_mesh)
                 obj.set_relative_location(unreal.Vector(0, 0, -90), False, False)
                 obj.set_relative_rotation(unreal.Rotator(0, -90, 0), False, False)
+                idle_seq = anims_map.get("Anim_Idle")
+                if idle_seq:
+                    try:
+                        obj.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+                        obj.set_animation(idle_seq)
+                    except Exception:
+                        pass
             elif isinstance(obj, unreal.StaticMeshComponent):
                 name = str(obj.get_name())
                 if "WeaponKatana" in name and weapons_map.get("SM_Katana"):
@@ -208,19 +262,22 @@ def create_character_blueprint(skeletal_mesh, weapons_map):
                     obj.set_static_mesh(weapons_map["SM_Sai"])
                 elif "WeaponGuandao" in name and weapons_map.get("SM_GuandaoSpear"):
                     obj.set_static_mesh(weapons_map["SM_GuandaoSpear"])
-    unreal.EditorAssetLibrary.save_asset(f"{DEST_ASSET_PATH}/BP_LinXuan")
-    return unreal.load_object(None, f"{DEST_ASSET_PATH}/BP_LinXuan.BP_LinXuan_C")
+    unreal.EditorAssetLibrary.save_asset(bp_path)
+    return unreal.load_object(None, f"{bp_path}.BP_LinXuan_C")
 
 
 def bind_game_mode_to_level(pawn_bp_class):
     if not pawn_bp_class:
         return
+    cpp_gm_cls = unreal.load_class(None, "/Script/JadeShatter.JadeGameMode")
+    gm_parent = cpp_gm_cls if cpp_gm_cls else unreal.GameModeBase
     gm_asset_path = "/Game/Blueprints/BP_JadeGameMode"
-    if not unreal.EditorAssetLibrary.does_asset_exist(gm_asset_path):
-        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-        factory = unreal.BlueprintFactory()
-        factory.set_editor_property("parent_class", unreal.load_class(None, "/Script/JadeShatter.JadeGameMode"))
-        asset_tools.create_asset("BP_JadeGameMode", "/Game/Blueprints", unreal.Blueprint, factory)
+    if unreal.EditorAssetLibrary.does_asset_exist(gm_asset_path):
+        unreal.EditorAssetLibrary.delete_asset(gm_asset_path)
+    asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+    factory = unreal.BlueprintFactory()
+    factory.set_editor_property("parent_class", gm_parent)
+    asset_tools.create_asset("BP_JadeGameMode", "/Game/Blueprints", unreal.Blueprint, factory)
     gm_class = unreal.load_object(None, f"{gm_asset_path}.BP_JadeGameMode_C")
     if gm_class:
         cdo = unreal.get_default_object(gm_class)
@@ -252,6 +309,7 @@ def run():
     for wname in ["SM_Katana", "SM_Tonfa", "SM_Sai", "SM_GuandaoSpear"]:
         weapons_map[wname] = import_static_weapon(os.path.join(CHAR_FBX_DIR, f"{wname}.fbx"), wname)
 
+    anims_map = {}
     if sk_mesh:
         skel = sk_mesh.skeleton
         add_weapon_sockets(skel)
@@ -270,12 +328,15 @@ def run():
             "Anim_Parry",
         ]
         for anim in anim_names:
-            import_animation(os.path.join(CHAR_FBX_DIR, f"{anim}.fbx"), skel, anim)
+            anims_map[anim] = import_animation(os.path.join(CHAR_FBX_DIR, f"{anim}.fbx"), skel, anim)
 
     build_rain_courtyard_level()
-    pawn_cls = create_character_blueprint(sk_mesh, weapons_map)
+    has_cpp = unreal.load_class(None, "/Script/JadeShatter.JadeCharacter") is not None
+    if not has_cpp:
+        spawn_showcase_gallery(sk_mesh, anims_map, weapons_map)
+    pawn_cls = create_character_blueprint(sk_mesh, weapons_map, anims_map)
     bind_game_mode_to_level(pawn_cls)
-    unreal.log("JadeShatter UE5 Full 5-Style Tripo Setup Completed!")
+    unreal.log("JadeShatter UE 5.8.4 Setup Completed!")
 
 
 if __name__ == "__main__":
